@@ -1,0 +1,15 @@
+{
+  "name": "hangzhou-fc",
+  "version": "1.0.0",
+  "description": "杭州房产数据日报 - 微信云托管服务",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "mysql2": "^3.11.0",
+    "node-cron": "^3.0.3",
+    "dotenv": "^16.4.5"
+  }
+}
