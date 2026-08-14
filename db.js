@@ -18,6 +18,9 @@ function getPool() {
     connectionLimit: 5,
     charset: 'utf8mb4',
     timezone: '+08:00',
+    enableKeepAlive: true,          // 云托管 MySQL 代理会断开空闲连接，keepAlive 保活
+    keepAliveInitialDelay: 10000,
+    connectTimeout: 15000,
   });
   return pool;
 }
@@ -104,62 +107,79 @@ function dateStr(d) {
 async function saveDaily(data) {
   const today = dateStr(new Date(Date.now() + 8 * 3600 * 1000)); // GMT+8
   const dbName = process.env.MYSQL_DATABASE || 'hangzhou_fc';
-  const conn = await getPool().getConnection();
-  try {
-    await conn.query('USE `' + dbName + '`');
-    await conn.beginTransaction();
+  let lastErr = null;
+  // 云托管 MySQL 代理可能已断开池中的空闲连接（ECONNRESET），失败则重建连接池重试一次
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    let conn = null;
     try {
-      // 当日覆盖：先删当日，再插入
-      const dels = [
-        ['new_house_available', data.available],
-        ['new_house_presell', data.presell],
-        ['new_house_deal_region', data.new_deal],
-        ['second_house_deal_region', data.second_deal],
-        ['deal_type', data.deal_type],
-      ];
-      for (const [table] of dels) {
-        await conn.query(`DELETE FROM ${table} WHERE record_date = ?`, [today]);
-      }
+      conn = await getPool().getConnection();
+      await conn.query('USE `' + dbName + '`');
+      await conn.beginTransaction();
+      try {
+        // 当日覆盖：先删当日，再插入
+        const dels = [
+          ['new_house_available', data.available],
+          ['new_house_presell', data.presell],
+          ['new_house_deal_region', data.new_deal],
+          ['second_house_deal_region', data.second_deal],
+          ['deal_type', data.deal_type],
+        ];
+        for (const [table] of dels) {
+          await conn.query(`DELETE FROM ${table} WHERE record_date = ?`, [today]);
+        }
 
-      for (const r of data.available) {
-        await conn.query(
-          'INSERT INTO new_house_available (region, total_houses, total_area, residential_houses, residential_area, record_date) VALUES (?,?,?,?,?,?)',
-          [r.region, r.total_houses, r.total_area, r.residential_houses, r.residential_area, today]
-        );
+        for (const r of data.available) {
+          await conn.query(
+            'INSERT INTO new_house_available (region, total_houses, total_area, residential_houses, residential_area, record_date) VALUES (?,?,?,?,?,?)',
+            [r.region, r.total_houses, r.total_area, r.residential_houses, r.residential_area, today]
+          );
+        }
+        for (const r of data.presell) {
+          await conn.query(
+            'INSERT INTO new_house_presell (region, period, presell_houses, presell_area, record_date) VALUES (?,?,?,?,?)',
+            [r.type || r.region, r.period, r.houses || r.presell_houses, r.area || r.presell_area, today]
+          );
+        }
+        for (const r of data.new_deal) {
+          await conn.query(
+            'INSERT INTO new_house_deal_region (region, deal_houses, deal_area, residential_deal_houses, residential_deal_area, record_date) VALUES (?,?,?,?,?,?)',
+            [r.region, r.deal_houses, r.deal_area, r.residential_deal_houses, r.residential_deal_area, today]
+          );
+        }
+        for (const r of data.second_deal) {
+          await conn.query(
+            'INSERT INTO second_house_deal_region (region, deal_houses, deal_area, residential_deal_houses, residential_deal_area, record_date) VALUES (?,?,?,?,?,?)',
+            [r.region, r.deal_houses, r.deal_area, r.residential_deal_houses, r.residential_deal_area, today]
+          );
+        }
+        for (const r of data.deal_type) {
+          await conn.query(
+            'INSERT INTO deal_type (deal_type, deal_houses, deal_area, record_date) VALUES (?,?,?,?)',
+            [r.type, r.houses, r.area, today]
+          );
+        }
+        await conn.commit();
+        return today;
+      } catch (e) {
+        await conn.rollback().catch(() => {});
+        throw e;
       }
-      for (const r of data.presell) {
-        await conn.query(
-          'INSERT INTO new_house_presell (region, period, presell_houses, presell_area, record_date) VALUES (?,?,?,?,?)',
-          [r.type || r.region, r.period, r.houses || r.presell_houses, r.area || r.presell_area, today]
-        );
-      }
-      for (const r of data.new_deal) {
-        await conn.query(
-          'INSERT INTO new_house_deal_region (region, deal_houses, deal_area, residential_deal_houses, residential_deal_area, record_date) VALUES (?,?,?,?,?,?)',
-          [r.region, r.deal_houses, r.deal_area, r.residential_deal_houses, r.residential_deal_area, today]
-        );
-      }
-      for (const r of data.second_deal) {
-        await conn.query(
-          'INSERT INTO second_house_deal_region (region, deal_houses, deal_area, residential_deal_houses, residential_deal_area, record_date) VALUES (?,?,?,?,?,?)',
-          [r.region, r.deal_houses, r.deal_area, r.residential_deal_houses, r.residential_deal_area, today]
-        );
-      }
-      for (const r of data.deal_type) {
-        await conn.query(
-          'INSERT INTO deal_type (deal_type, deal_houses, deal_area, record_date) VALUES (?,?,?,?)',
-          [r.type, r.houses, r.area, today]
-        );
-      }
-      await conn.commit();
-      return today;
     } catch (e) {
-      await conn.rollback();
-      throw e;
+      lastErr = e;
+      console.warn(`[db] 入库第${attempt}次失败: ${e.code || e.message}，${
+        attempt === 1 ? '重建连接池重试...' : '放弃'
+      }`);
+      if (conn) { try { conn.release(); } catch (_) {} conn = null; }
+      if (attempt === 1) {
+        // 池中可能全是死连接，直接销毁重建
+        try { await pool.end(); } catch (_) {}
+        pool = null;
+      }
+    } finally {
+      if (conn) { try { conn.release(); } catch (_) {} }
     }
-  } finally {
-    conn.release();
   }
+  throw lastErr;
 }
 
 module.exports = { init, saveDaily, getPool };

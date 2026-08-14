@@ -107,7 +107,7 @@ app.get('/api/history', async (req, res) => {
       await conn.query('USE `' + (process.env.MYSQL_DATABASE || 'hangzhou_fc') + '`');
       const limit = Math.min(Number(req.query.limit) || 30, 365);
       const [rows] = await conn.query(`
-        SELECT a.record_date,
+        SELECT DATE_FORMAT(a.record_date, '%Y-%m-%d') AS record_date,
                a.total_houses AS available,
                a.residential_houses AS available_residential,
                n.deal_houses AS new_deal,
@@ -117,6 +117,7 @@ app.get('/api/history', async (req, res) => {
         FROM new_house_available a
         LEFT JOIN new_house_deal_region n ON n.record_date = a.record_date AND n.region = '合计'
         LEFT JOIN second_house_deal_region s ON s.record_date = a.record_date AND s.region = '合计'
+        WHERE a.region = '合计'
         ORDER BY a.record_date DESC LIMIT ?
       `, [limit]);
       res.json({ rows });
