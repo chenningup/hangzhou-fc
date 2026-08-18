@@ -72,7 +72,8 @@ function validate(data) {
     errors.push('成交类型表为空');
   } else {
     const newTotal = nd ? Number(nd.find(r => r.region === '合计')?.deal_houses) : null;
-    const typeSum = sum(dt, 'houses');
+    // 过滤合计行（部分模型会额外输出 type=合计 行），只对4类房屋类型求和
+    const typeSum = sum(dt.filter(r => r.type !== '合计'), 'houses');
     if (newTotal !== null && Math.abs(typeSum - newTotal) > 0.01) {
       errors.push(`类型表成交合计 ${typeSum} ≠ 新房区域合计 ${newTotal}`);
     }
