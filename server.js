@@ -31,7 +31,7 @@ async function runDaily(manual = false) {
     console.log(`[${startedAt.toISOString()}] ${manual ? '手动' : '定时'}抓取开始`);
     // 1. 抓图（仅每天最后一次抓取时归档图片）
     const img = await fetchScreen(shouldArchiveImage());
-    console.log(`[fetch] 图片已保存 ${img.sizeKB}KB${img.archivePath ? '（已归档）' : '（不归档）'}`);
+    console.log(`[fetch] 图片已保存 ${img.sizeKB}KB${img.archivePath ? '（已归档' + (img.cosPath ? '，已上传对象存储）' : '）') : '（不归档）'}`);
     // 2. 识图 + 3. 校验（失败自动重试，最多3次）
     let data = null;
     let lastErr = null;
