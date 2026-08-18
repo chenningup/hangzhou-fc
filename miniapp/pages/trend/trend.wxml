@@ -6,7 +6,6 @@
     <view class="range-item {{range == 14 ? 'active' : ''}}" data-r="14" bindtap="setRange">近14天</view>
     <view class="range-item {{range == 30 ? 'active' : ''}}" data-r="30" bindtap="setRange">近30天</view>
     <view class="range-item {{range == 90 ? 'active' : ''}}" data-r="90" bindtap="setRange">近90天</view>
-    <button class="share-btn trend-share" open-type="share">分享</button>
   </view>
 
   <view wx:if="{{loading}}" class="loading">
