@@ -1,0 +1,41 @@
+/* 全局样式 */
+page {
+  background: #F5F6FA;
+  font-size: 28rpx;
+  color: #1F2329;
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+.card {
+  background: #FFFFFF;
+  border-radius: 16rpx;
+  margin: 20rpx;
+  padding: 24rpx;
+  box-shadow: 0 2rpx 8rpx rgba(31, 111, 235, 0.06);
+}
+
+.card-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1F2329;
+  margin-bottom: 16rpx;
+  display: flex;
+  align-items: center;
+}
+
+.card-title::before {
+  content: '';
+  width: 8rpx;
+  height: 28rpx;
+  background: #1F6FEB;
+  border-radius: 4rpx;
+  margin-right: 12rpx;
+}
+
+/* 空态 */
+.empty {
+  text-align: center;
+  color: #9AA0A6;
+  padding: 80rpx 0;
+  font-size: 26rpx;
+}

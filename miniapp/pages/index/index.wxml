@@ -1,0 +1,131 @@
+<wxs src="../../utils/fmt.wxs" module="fmt" />
+<view class="page">
+  <!-- 顶部日期条 -->
+  <view class="date-bar">
+    <view class="date-left">
+      <text class="date-main">{{date}} 数据</text>
+      <text class="date-sub">更新于 {{refreshTime}}</text>
+    </view>
+    <view class="refresh-btn" bindtap="loadData">刷新</view>
+  </view>
+
+  <!-- 加载中 -->
+  <view wx:if="{{loading}}" class="loading">
+    <view class="spinner"></view>
+    <text>数据加载中...</text>
+  </view>
+
+  <!-- 错误 -->
+  <view wx:elif="{{error}}" class="error-box">
+    <text>加载失败：{{error}}</text>
+    <view class="retry-btn" bindtap="loadData">重试</view>
+  </view>
+
+  <block wx:else>
+    <!-- 总览卡片：新房/二手成交第一排，可售/预售第二排 -->
+    <view class="overview">
+      <view class="ov-card ov-green" bindtap="goTrend">
+        <view class="ov-label">新房成交(日)</view>
+        <view class="ov-num">{{fmt.num(summary.newDeal)}}</view>
+        <view class="ov-sub">住宅 {{fmt.num(summary.newDealRes)}} 套</view>
+      </view>
+      <view class="ov-card ov-orange" bindtap="goTrend">
+        <view class="ov-label">二手成交(日)</view>
+        <view class="ov-num">{{fmt.num(summary.secondDeal)}}</view>
+        <view class="ov-sub">住宅 {{fmt.num(summary.secondDealRes)}} 套</view>
+      </view>
+      <view class="ov-card ov-blue" bindtap="goTrend">
+        <view class="ov-label">可售房源</view>
+        <view class="ov-num">{{fmt.num(summary.available)}}</view>
+        <view class="ov-sub">住宅 {{fmt.num(summary.availableRes)}} 套</view>
+      </view>
+      <view class="ov-card ov-purple">
+        <view class="ov-label">预售(本年)</view>
+        <view class="ov-num">{{fmt.num(summary.presellYear)}}</view>
+        <view class="ov-sub">本月 {{fmt.num(summary.presellMonth)}} 套</view>
+      </view>
+    </view>
+
+    <!-- 新房成交分区 -->
+    <view class="card">
+      <view class="card-head">
+        <view class="card-title">新房成交 · 分区（当日）</view>
+        <view class="seg">
+          <view class="seg-item {{newMode == 'total' ? 'active' : ''}}" data-type="new" data-mode="total" bindtap="switchMode">总套数</view>
+          <view class="seg-item {{newMode == 'res' ? 'active' : ''}}" data-type="new" data-mode="res" bindtap="switchMode">住宅</view>
+        </view>
+      </view>
+      <view class="rank-row" wx:for="{{newDealList}}" wx:key="region" wx:if="{{item.deal_houses > 0}}">
+        <view class="rank-idx {{index < 3 ? 'top' : ''}}">{{index + 1}}</view>
+        <view class="rank-name">{{item.region}}</view>
+        <view class="rank-bar-wrap">
+          <view class="rank-bar bar-green" style="width: {{newMode == 'res' ? (newDealList[0].residential_deal_houses ? item.residential_deal_houses / newDealList[0].residential_deal_houses * 100 : 0) : (newDealList[0].deal_houses ? item.deal_houses / newDealList[0].deal_houses * 100 : 0)}}%"></view>
+        </view>
+        <view class="rank-num">{{newMode == 'res' ? fmt.num(item.residential_deal_houses) : fmt.num(item.deal_houses)}}</view>
+        <view class="rank-sub">{{newMode == 'res' ? ('总 ' + fmt.num(item.deal_houses)) : ('住宅 ' + fmt.num(item.residential_deal_houses))}}</view>
+      </view>
+      <view wx:if="{{!newDealList.length}}" class="empty">今日暂无新房成交数据</view>
+    </view>
+
+    <!-- 二手成交分区 -->
+    <view class="card">
+      <view class="card-head">
+        <view class="card-title">二手成交 · 分区（当日）</view>
+        <view class="seg">
+          <view class="seg-item {{secMode == 'total' ? 'active' : ''}}" data-type="second" data-mode="total" bindtap="switchMode">总套数</view>
+          <view class="seg-item {{secMode == 'res' ? 'active' : ''}}" data-type="second" data-mode="res" bindtap="switchMode">住宅</view>
+        </view>
+      </view>
+      <view class="rank-row" wx:for="{{secondDealList}}" wx:key="region" wx:if="{{item.deal_houses > 0}}">
+        <view class="rank-idx {{index < 3 ? 'top' : ''}}">{{index + 1}}</view>
+        <view class="rank-name">{{item.region}}</view>
+        <view class="rank-bar-wrap">
+          <view class="rank-bar bar-orange" style="width: {{secMode == 'res' ? (secondDealList[0].residential_deal_houses ? item.residential_deal_houses / secondDealList[0].residential_deal_houses * 100 : 0) : (secondDealList[0].deal_houses ? item.deal_houses / secondDealList[0].deal_houses * 100 : 0)}}%"></view>
+        </view>
+        <view class="rank-num">{{secMode == 'res' ? fmt.num(item.residential_deal_houses) : fmt.num(item.deal_houses)}}</view>
+        <view class="rank-sub">{{secMode == 'res' ? ('总 ' + fmt.num(item.deal_houses)) : ('住宅 ' + fmt.num(item.residential_deal_houses))}}</view>
+      </view>
+      <view wx:if="{{!secondDealList.length}}" class="empty">今日暂无二手成交数据</view>
+    </view>
+
+    <!-- 可售分区排行 -->
+    <view class="card">
+      <view class="card-title">可售房源 · 分区</view>
+      <view class="rank-row" wx:for="{{availableList}}" wx:key="region">
+        <view class="rank-idx {{index < 3 ? 'top' : ''}}">{{index + 1}}</view>
+        <view class="rank-name">{{item.region}}</view>
+        <view class="rank-bar-wrap">
+          <view class="rank-bar" style="width: {{item.total_houses / availableList[0].total_houses * 100}}%"></view>
+        </view>
+        <view class="rank-num">{{fmt.num(item.total_houses)}}</view>
+        <view class="rank-sub">{{fmt.num(item.residential_houses)}}住宅</view>
+      </view>
+    </view>
+
+    <!-- 成交类型 -->
+    <view class="card">
+      <view class="card-title">成交类型分布（当日）</view>
+      <view class="type-row" wx:for="{{dealTypeList}}" wx:key="deal_type">
+        <text class="type-name">{{item.deal_type}}</text>
+        <view class="type-bar-wrap">
+          <view class="type-bar" style="width: {{item.deal_houses > 0 ? item.deal_houses / 100 * 100 : 2}}%"></view>
+        </view>
+        <text class="type-num">{{fmt.num(item.deal_houses)}} 套</text>
+        <text class="type-area">{{fmt.area(item.deal_area)}}</text>
+      </view>
+    </view>
+
+    <!-- 预售汇总 -->
+    <view class="card">
+      <view class="card-title">预售许可</view>
+      <view class="presell-row" wx:for="{{presellList}}" wx:key="period">
+        <text class="presell-tag">{{item.region}}</text>
+        <text class="presell-period">{{item.period}}</text>
+        <text class="presell-num">{{fmt.num(item.presell_houses)}} 套</text>
+        <text class="presell-area">{{fmt.area(item.presell_area)}}</text>
+      </view>
+    </view>
+
+    <view class="footer-tip">数据来源：杭州市住房保障和房产管理局 · 每2小时自动更新</view>
+  </block>
+</view>

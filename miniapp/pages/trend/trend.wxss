@@ -1,0 +1,102 @@
+.page {
+  padding-bottom: 40rpx;
+}
+
+/* 范围切换 */
+.range-bar {
+  display: flex;
+  background: #fff;
+  padding: 16rpx 20rpx;
+  margin: 20rpx;
+  border-radius: 16rpx;
+}
+.range-item {
+  flex: 1;
+  text-align: center;
+  font-size: 26rpx;
+  color: #646A73;
+  padding: 12rpx 0;
+  border-radius: 12rpx;
+  transition: all 0.2s;
+}
+.range-item.active {
+  background: #1F6FEB;
+  color: #fff;
+  font-weight: 600;
+}
+
+.loading {
+  text-align: center;
+  color: #9AA0A6;
+  padding: 120rpx 0;
+  font-size: 26rpx;
+}
+.spinner {
+  width: 48rpx;
+  height: 48rpx;
+  border: 4rpx solid #DDE3EA;
+  border-top-color: #1F6FEB;
+  border-radius: 50%;
+  margin: 0 auto 20rpx;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.error-box {
+  text-align: center;
+  padding: 120rpx 40rpx;
+  color: #E5484D;
+  font-size: 26rpx;
+}
+.retry-btn {
+  display: inline-block;
+  margin-top: 24rpx;
+  padding: 12rpx 40rpx;
+  border: 2rpx solid #1F6FEB;
+  color: #1F6FEB;
+  border-radius: 32rpx;
+  font-size: 26rpx;
+}
+.empty {
+  text-align: center;
+  color: #9AA0A6;
+  padding: 100rpx 0;
+  font-size: 26rpx;
+}
+
+/* 图表 */
+.chart {
+  width: 100%;
+  height: 360rpx;
+}
+.chart-tip {
+  text-align: right;
+  font-size: 22rpx;
+  color: #9AA0A6;
+  margin-top: 8rpx;
+}
+
+/* 明细表 */
+.tbl-head,
+.tbl-row {
+  display: flex;
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid #F0F2F5;
+}
+.tbl-head {
+  color: #9AA0A6;
+  font-size: 22rpx;
+}
+.tbl-row {
+  font-size: 26rpx;
+  color: #1F2329;
+}
+.c-date {
+  flex: 1.4;
+}
+.c-num {
+  flex: 1;
+  text-align: right;
+  font-family: 'DIN Alternate', 'Helvetica Neue', sans-serif;
+}

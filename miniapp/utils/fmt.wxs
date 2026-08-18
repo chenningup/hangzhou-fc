@@ -1,0 +1,28 @@
+// WXS 格式化（微信小程序 WXS 语法：仅 ES5 子集，不支持 Number()/String() 等全局转换函数）
+function num(n) {
+  if (n === null || n === undefined || isNaN(n)) return '-';
+  var s = '' + n;
+  var res = '';
+  var count = 0;
+  for (var i = s.length - 1; i >= 0; i--) {
+    res = s.charAt(i) + res;
+    count++;
+    if (count % 3 === 0 && i > 0) {
+      res = ',' + res;
+    }
+  }
+  return res;
+}
+
+function area(a) {
+  if (a === null || a === undefined || isNaN(a)) return '-';
+  var v = parseFloat(a);
+  if (v >= 10000) return (v / 10000).toFixed(2) + '万㎡';
+  if (v >= 1000) return (v / 1000).toFixed(2) + '千㎡';
+  return v.toFixed(2) + '㎡';
+}
+
+module.exports = {
+  num: num,
+  area: area
+};

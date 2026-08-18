@@ -1,0 +1,57 @@
+<wxs src="../../utils/fmt.wxs" module="fmt" />
+<view class="page">
+  <!-- 时间范围切换 -->
+  <view class="range-bar">
+    <view class="range-item {{range == 7 ? 'active' : ''}}" data-r="7" bindtap="setRange">近7天</view>
+    <view class="range-item {{range == 14 ? 'active' : ''}}" data-r="14" bindtap="setRange">近14天</view>
+    <view class="range-item {{range == 30 ? 'active' : ''}}" data-r="30" bindtap="setRange">近30天</view>
+    <view class="range-item {{range == 90 ? 'active' : ''}}" data-r="90" bindtap="setRange">近90天</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="loading">
+    <view class="spinner"></view>
+    <text>数据加载中...</text>
+  </view>
+
+  <view wx:elif="{{error}}" class="error-box">
+    <text>加载失败：{{error}}</text>
+    <view class="retry-btn" bindtap="loadData">重试</view>
+  </view>
+
+  <block wx:elif="{{hasData}}">
+    <!-- 可售趋势 -->
+    <view class="card">
+      <view class="card-title">可售房源趋势</view>
+      <canvas type="2d" id="chartAvail" class="chart"></canvas>
+      <view class="chart-tip">最新：{{fmt.num(rows[rows.length - 1].available)}} 套</view>
+    </view>
+
+    <!-- 成交趋势 -->
+    <view class="card">
+      <view class="card-title">日成交趋势</view>
+      <canvas type="2d" id="chartDeal" class="chart"></canvas>
+      <view class="chart-tip">
+        新房 {{fmt.num(rows[rows.length - 1].new_deal)}} 套 · 二手 {{fmt.num(rows[rows.length - 1].second_deal)}} 套
+      </view>
+    </view>
+
+    <!-- 数据表 -->
+    <view class="card">
+      <view class="card-title">历史明细（{{rows.length}} 天）</view>
+      <view class="tbl-head">
+        <text class="c-date">日期</text>
+        <text class="c-num">可售</text>
+        <text class="c-num">新房</text>
+        <text class="c-num">二手</text>
+      </view>
+      <view class="tbl-row" wx:for="{{rows}}" wx:key="record_date">
+        <text class="c-date">{{item.record_date}}</text>
+        <text class="c-num">{{fmt.num(item.available)}}</text>
+        <text class="c-num">{{fmt.num(item.new_deal)}}</text>
+        <text class="c-num">{{fmt.num(item.second_deal)}}</text>
+      </view>
+    </view>
+  </block>
+
+  <view wx:else class="empty">暂无历史数据</view>
+</view>
