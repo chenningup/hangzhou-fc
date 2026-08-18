@@ -3,8 +3,8 @@ App({
   globalData: {
     // 云托管服务名（微信云托管控制台-服务列表）
     service: 'hangzhou-fc',
-    // 云环境 ID：留空则自动路由到当前小程序主体的云托管环境
-    envId: ''
+    // 云环境 ID（微信云托管控制台-环境选择器可见）
+    envId: 'prod-3gwgwiq1ddbe9e00'
   },
   onLaunch() {
     // 初始化云能力（基础库 2.23.0+），env 可填空
