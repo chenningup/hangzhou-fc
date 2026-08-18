@@ -97,5 +97,24 @@ Page({
 
   goTrend() {
     wx.switchTab({ url: '/pages/trend/trend' });
+  },
+
+  // 分享给好友
+  onShareAppMessage() {
+    const s = this.data.summary;
+    const date = this.data.date;
+    return {
+      title: `杭州房产数据 ${date}｜可售${s.available ? formatNum(s.available) : '-'} 新房${s.newDeal ? formatNum(s.newDeal) : '-'} 二手${s.secondDeal ? formatNum(s.secondDeal) : '-'}`,
+      path: '/pages/index/index'
+    };
+  },
+
+  // 分享到朋友圈
+  onShareTimeline() {
+    const s = this.data.summary;
+    return {
+      title: `杭州房产数据 ${this.data.date}｜可售${s.available ? formatNum(s.available) : '-'} 新房${s.newDeal ? formatNum(s.newDeal) : '-'} 二手${s.secondDeal ? formatNum(s.secondDeal) : '-'}`,
+      query: ''
+    };
   }
 });

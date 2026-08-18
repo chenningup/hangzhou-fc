@@ -163,5 +163,25 @@ Page({
         lx += 16 + ctx.measureText(s.name).width + 20;
       });
     });
+  },
+
+  // 分享给好友
+  onShareAppMessage() {
+    const rows = this.data.rows;
+    const last = rows.length ? rows[rows.length - 1] : null;
+    const title = last
+      ? `杭州房产近${this.data.range}天｜最新可售${Number(last.available).toLocaleString()}套`
+      : '杭州房产数据趋势';
+    return { title, path: '/pages/trend/trend' };
+  },
+
+  // 分享到朋友圈
+  onShareTimeline() {
+    const rows = this.data.rows;
+    const last = rows.length ? rows[rows.length - 1] : null;
+    const title = last
+      ? `杭州房产近${this.data.range}天｜最新可售${Number(last.available).toLocaleString()}套`
+      : '杭州房产数据趋势';
+    return { title, query: '' };
   }
 });

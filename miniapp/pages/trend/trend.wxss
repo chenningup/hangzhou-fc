@@ -24,6 +24,21 @@
   color: #fff;
   font-weight: 600;
 }
+.trend-share {
+  flex: none;
+  width: auto;
+  background: #fff;
+  color: #1F6FEB;
+  font-size: 26rpx;
+  padding: 8rpx 28rpx;
+  border-radius: 32rpx;
+  border: 2rpx solid #1F6FEB;
+  line-height: 1.4;
+  margin: 0 0 0 16rpx;
+}
+.trend-share::after {
+  border: none;
+}
 
 .loading {
   text-align: center;
