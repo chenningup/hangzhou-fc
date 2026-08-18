@@ -15,9 +15,9 @@ const app = express();
 app.use(express.json());
 
 const PORT = process.env.PORT || 80;
-const CRON_EXPR = process.env.CRON_EXPR || '0 */2 * * *'; // 每2小时一次（0/2/4/.../22点）
+const CRON_EXPR = process.env.CRON_EXPR || '5 */2 * * *'; // 每2小时一次（2:05/4:05/.../22:05点）
 
-// 每天最后一次抓取（GMT+8 22:00）才保存归档图片，其余抓取不存图
+// 每天最后一次抓取（GMT+8 22:05）才保存归档图片，其余抓取不存图
 function shouldArchiveImage() {
   const h = new Date(Date.now() + 8 * 3600 * 1000).getUTCHours();
   return h >= 22;
