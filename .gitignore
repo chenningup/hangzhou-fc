@@ -7,7 +7,11 @@ raw_vision.json
 test_output.json
 hangzhou-fc.zip
 
+# WorkBuddy 项目数据（含会话/记忆，不应上传公开仓库）
+.workbuddy/
+
 # 小程序
 miniapp/project.private.config.json
+miniapp/project.config.json
 hangzhou-fc-miniapp.zip
 miniapp.zip

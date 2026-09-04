@@ -7,9 +7,11 @@ require('dotenv').config();
 const express = require('express');
 const cron = require('node-cron');
 const { fetchScreen } = require('./fetch_fgj');
+const { listArchiveDates } = require('./fetch_fgj');
 const { recognize } = require('./vision');
 const { validate } = require('./parse_data');
 const db = require('./db');
+const { backfillOne, backfillMissing, listMissing } = require('./backfill');
 
 const app = express();
 app.use(express.json());
@@ -82,15 +84,15 @@ app.get('/api/report', async (req, res) => {
     const conn = await db.getPool().getConnection();
     try {
       await conn.query('USE `' + (process.env.MYSQL_DATABASE || 'hangzhou_fc') + '`');
-      const date = req.query.date || (await conn.query('SELECT MAX(record_date) d FROM new_house_available'))[0][0].d;
+      const date = req.query.date || (await conn.query("SELECT DATE_FORMAT(MAX(record_date), '%Y-%m-%d') d FROM new_house_available"))[0][0].d;
       const q = async (sql, p) => (await conn.query(sql, p))[0];
       const r = {
         date,
-        available: await q('SELECT * FROM new_house_available WHERE record_date=? ORDER BY id', [date]),
-        presell: await q('SELECT * FROM new_house_presell WHERE record_date=? ORDER BY id', [date]),
-        new_deal: await q('SELECT * FROM new_house_deal_region WHERE record_date=? ORDER BY id', [date]),
-        second_deal: await q('SELECT * FROM second_house_deal_region WHERE record_date=? ORDER BY id', [date]),
-        deal_type: await q('SELECT * FROM deal_type WHERE record_date=? ORDER BY id', [date]),
+        available: await q("SELECT region, total_houses, total_area, residential_houses, residential_area, DATE_FORMAT(record_date, '%Y-%m-%d') AS record_date FROM new_house_available WHERE record_date=? ORDER BY id", [date]),
+        presell: await q("SELECT region, period, presell_houses, presell_area, DATE_FORMAT(record_date, '%Y-%m-%d') AS record_date FROM new_house_presell WHERE record_date=? ORDER BY id", [date]),
+        new_deal: await q("SELECT region, deal_houses, deal_area, residential_deal_houses, residential_deal_area, DATE_FORMAT(record_date, '%Y-%m-%d') AS record_date FROM new_house_deal_region WHERE record_date=? ORDER BY id", [date]),
+        second_deal: await q("SELECT region, deal_houses, deal_area, residential_deal_houses, residential_deal_area, DATE_FORMAT(record_date, '%Y-%m-%d') AS record_date FROM second_house_deal_region WHERE record_date=? ORDER BY id", [date]),
+        deal_type: await q("SELECT deal_type, deal_houses, deal_area, DATE_FORMAT(record_date, '%Y-%m-%d') AS record_date FROM deal_type WHERE record_date=? ORDER BY id", [date]),
       };
       res.json(r);
     } finally { conn.release(); }
@@ -142,6 +144,31 @@ app.get('/api/status', (req, res) => {
   res.json({ lastRun, cron: CRON_EXPR, time: new Date().toISOString() });
 });
 
+// 回填历史数据：POST {"date":"2026-09-01"} 或 {"all":true}
+app.post('/api/backfill', async (req, res) => {
+  try {
+    const { date, all } = req.body || {};
+    if (all) {
+      const r = await backfillMissing();
+      return res.json(r);
+    }
+    if (!date) return res.status(400).json({ ok: false, error: '需要 date 或 all 参数' });
+    const r = await backfillOne(date);
+    res.json({ ok: r.status === 'success', result: r });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+// 列出 COS 归档中有、但数据库缺失的日期
+app.get('/api/missing', async (req, res) => {
+  try {
+    res.json(await listMissing());
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // ===== 启动 =====
 (async () => {
   try {
@@ -152,11 +179,59 @@ app.get('/api/status', (req, res) => {
     // 不退出，API 仍可启动（健康检查用）
   }
 
+  // ===== 启动探针：确认部署的是哪版代码、回填配置是否生效 =====
+  console.log('================= 启动配置 =================');
+  console.log('[ver] 代码版本 v025 (2026-09-02，回填延迟20s+失败重试3次)');
+  console.log('[cfg] VISION_MODEL        =', process.env.VISION_MODEL || '(默认 qwen3.8-max-0902)');
+  console.log('[cfg] VISION_THINKING     =', process.env.VISION_THINKING === 'true' ? 'true(思考开)' : 'false(思考关)');
+  console.log('[cfg] BACKFILL_ON_START   =', process.env.BACKFILL_ON_START || '(未设置 → 启动不回填)');
+  console.log('[cfg] COS_BUCKET          =', process.env.COS_BUCKET ? `已配置(${process.env.COS_BUCKET})` : '(未配置 → 归档/回填都不可用!)');
+  console.log('[cfg] COS_SECRET_ID/KEY   =', (process.env.COS_SECRET_ID && process.env.COS_SECRET_KEY) ? '已配置(永久密钥模式，最稳)' : '(未配置 → 走云托管内网 getauth)');
+  console.log('[cfg] MYSQL_ADDRESS       =', process.env.MYSQL_ADDRESS ? '已配置' : '(未配置!)');
+  console.log('[cfg] DASHSCOPE_API_KEY   =', process.env.DASHSCOPE_API_KEY ? '已配置' : '(未配置 → 识图不可用!)');
+  console.log('=============================================');
+
+  // COS 连通性探测：对象存储里到底存了哪些归档图（容器刚启动网络未就绪会误报，延迟 25s 再测）
+  if (process.env.COS_BUCKET) {
+    setTimeout(() => {
+      listArchiveDates()
+        .then(dates => console.log(`[cos] 连通性 OK：桶内归档图 ${dates.length} 张，最晚 ${dates[dates.length - 1] || '无'}`))
+        .catch(e => console.error(`[cos] 连通性失败（对象存储暂时不可读）: ${(e.message || '').slice(0, 200)}`));
+    }, 25000);
+  }
+
   // 定时任务（云托管容器常驻，进程内定时）
   cron.schedule(CRON_EXPR, () => {
     runDaily(false).catch(e => console.error('[cron] 定时执行失败:', e.message));
   }, { timezone: 'Asia/Shanghai' });
   console.log(`[cron] 定时任务已注册: ${CRON_EXPR} (Asia/Shanghai)`);
+
+  // 启动即回填：云托管无公网域名也能用，部署发布后自动补录缺失日期（识图失败的漏录）
+  // 开启方式：环境变量 BACKFILL_ON_START=true
+  // 幂等：只补数据库里没有的日期，重复部署不会重复入库
+  if (process.env.BACKFILL_ON_START === 'true') {
+    // 容器刚启动时内网网关(COS getauth)可能还没就绪，延迟 20s 再执行，失败自动重试 3 次
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    console.log('[backfill] BACKFILL_ON_START=true，20s 后启动自动回填（网络就绪后再跑）...');
+    setTimeout(async () => {
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          console.log(`[backfill] 第${attempt}次扫描开始`);
+          const r = await backfillMissing();
+          console.log('[backfill] 启动回填完成:', JSON.stringify(r));
+          break;
+        } catch (e) {
+          console.error(`[backfill] 第${attempt}次失败: ${(e.message || '').slice(0, 200)}`);
+          if (attempt < 3) {
+            console.log('[backfill] 10s 后重试...');
+            await sleep(10000);
+          }
+        }
+      }
+    }, 20000);
+  } else {
+    console.log('[backfill] 未开启启动回填（BACKFILL_ON_START 未设为 true），跳过');
+  }
 
   app.listen(PORT, () => {
     console.log(`[server] hangzhou-fc 已启动, 端口 ${PORT}`);

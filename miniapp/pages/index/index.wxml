@@ -6,7 +6,10 @@
       <text class="date-main">{{date}} 数据</text>
       <text class="date-sub">更新于 {{refreshTime}}</text>
     </view>
-    <view class="refresh-btn" bindtap="loadData">刷新</view>
+    <view class="date-actions">
+      <button class="feedback-btn" open-type="feedback">反馈</button>
+      <view class="refresh-btn" bindtap="loadData">刷新</view>
+    </view>
   </view>
 
   <!-- 加载中 -->

@@ -9,7 +9,7 @@ const https = require('https');
 // 环境变量优先，内置 Key 兜底（与本地 vision.js 一致）
 const BASE_URL = process.env.DASHSCOPE_BASE_URL || 'https://dashscope.aliyuncs.com/compatible-mode/v1';
 const API_KEY = process.env.DASHSCOPE_API_KEY;
-const MODEL = process.env.VISION_MODEL || 'qwen3.7-plus';
+const MODEL = process.env.VISION_MODEL || 'qwen3.8-max-0902';
 
 const PROMPT = `这是一张杭州市房产市场数据大屏截图。请完整读出以下5个表格的全部数据，数字精确到小数点后两位，不得遗漏或臆造：
 ①今日商品房可售信息（表格含14行：上城区/拱墅区/西湖区/滨江区/临平区/萧山区/余杭区/钱塘区/富阳区/桐庐县/建德市/淳安县/临安区 + 合计行；列为 可售套数/可售面积/住宅可售套数/住宅可售面积）
@@ -82,6 +82,9 @@ async function recognize(imagePath) {
     stream: false,
     max_tokens: 4000,
     temperature: 0.1,
+    // qwen3.8-max-0902 是思考模型：思考开着全量识图会拖到超时（默认关）。
+    // 需要开思考时设环境变量 VISION_THINKING=true
+    enable_thinking: process.env.VISION_THINKING === 'true',
   });
   return extractJSON(raw);
 }

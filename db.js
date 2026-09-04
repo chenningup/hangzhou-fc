@@ -104,8 +104,14 @@ function dateStr(d) {
   return d.toISOString().slice(0, 10);
 }
 
-async function saveDaily(data) {
-  const today = dateStr(new Date(Date.now() + 8 * 3600 * 1000)); // GMT+8
+/**
+ * 入库
+ * @param {Object} data 识图结果（5 张表）
+ * @param {string} [recordDate] 数据归属日期 YYYY-MM-DD；缺省取当天(GMT+8)
+ *   回填历史日期时传入，否则会写错成当天
+ */
+async function saveDaily(data, recordDate) {
+  const today = recordDate || dateStr(new Date(Date.now() + 8 * 3600 * 1000)); // GMT+8
   const dbName = process.env.MYSQL_DATABASE || 'hangzhou_fc';
   let lastErr = null;
   // 云托管 MySQL 代理可能已断开池中的空闲连接（ECONNRESET），失败则重建连接池重试一次
@@ -153,6 +159,8 @@ async function saveDaily(data) {
           );
         }
         for (const r of data.deal_type) {
+          // 过滤模型额外输出的 type=合计 行：类型分布表只存 住宅/商业/写字楼/其它 四类（与历史数据一致）
+          if ((r.type || '') === '合计') continue;
           await conn.query(
             'INSERT INTO deal_type (deal_type, deal_houses, deal_area, record_date) VALUES (?,?,?,?)',
             [r.type, r.houses, r.area, today]
@@ -182,4 +190,19 @@ async function saveDaily(data) {
   throw lastErr;
 }
 
-module.exports = { init, saveDaily, getPool };
+/**
+ * 某天是否已有入库数据（可售表存在即认为有）
+ */
+async function hasDate(recordDate) {
+  const dbName = process.env.MYSQL_DATABASE || 'hangzhou_fc';
+  const conn = await getPool().getConnection();
+  try {
+    await conn.query('USE `' + dbName + '`');
+    const [rows] = await conn.query('SELECT 1 FROM new_house_available WHERE record_date = ? LIMIT 1', [recordDate]);
+    return rows.length > 0;
+  } finally {
+    conn.release();
+  }
+}
+
+module.exports = { init, saveDaily, hasDate, getPool };

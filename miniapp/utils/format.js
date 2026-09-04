@@ -22,14 +22,16 @@ function formatArea(a) {
   return v.toFixed(2) + '㎡';
 }
 
-// 后端日期: "2026-08-13T16:00:00.000Z" -> "2026-08-14"（UTC 转北京时间）
+// 后端日期: "2026-08-23"（推荐）或 "2026-08-13T16:00:00.000Z"（MySQL DATE 序列化）-> "2026-08-14"（北京时间）
 function fmtDate(d) {
   if (!d) return '-';
   if (typeof d === 'string' && d.indexOf('T') >= 0) {
     var dt = new Date(d);
-    var y = dt.getUTCFullYear();
-    var m = String(dt.getUTCMonth() + 1).padStart(2, '0');
-    var day = String(dt.getUTCDate()).padStart(2, '0');
+    // MySQL DATE 类型序列化为 UTC 午夜，直接取 UTC 日期会少一天，需先加 8 小时
+    var t = dt.getTime() + 8 * 3600 * 1000;
+    var y = new Date(t).getUTCFullYear();
+    var m = String(new Date(t).getUTCMonth() + 1).padStart(2, '0');
+    var day = String(new Date(t).getUTCDate()).padStart(2, '0');
     return y + '-' + m + '-' + day;
   }
   return String(d).slice(0, 10);

@@ -27,6 +27,20 @@
   padding: 12rpx 32rpx;
   border-radius: 32rpx;
 }
+.date-actions {
+  display: flex;
+  align-items: center;
+}
+.feedback-btn {
+  background: #F0F2F5;
+  color: #646A73;
+  font-size: 26rpx;
+  line-height: 1;
+  padding: 12rpx 28rpx;
+  margin-right: 16rpx;
+  border-radius: 32rpx;
+}
+.feedback-btn::after { border: none; }
 
 /* 加载/错误 */
 .loading {
